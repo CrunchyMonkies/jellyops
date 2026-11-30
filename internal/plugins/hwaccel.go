@@ -91,8 +91,8 @@ if [ -n "$accel" ] || [ -n "$dev" ]; then
     printf '<?xml version="1.0" encoding="utf-8"?>\n<EncodingOptions>\n</EncodingOptions>\n' >"$f"
   fi
   set_tag() {
-    if grep -q "<$1>" "$f"; then
-      sed -i "s#<$1>[^<]*</$1>#<$1>$2</$1>#" "$f"
+    if grep -qE "<$1([[:space:]]*/>|>)" "$f"; then
+      sed -i -E "s#<$1([[:space:]]*/>|>[^<]*</$1>)#<$1>$2</$1>#" "$f"
     else
       sed -i "s#</EncodingOptions>#  <$1>$2</$1>\n</EncodingOptions>#" "$f"
     fi
