@@ -6,8 +6,10 @@ metadata:
   labels:
     app.kubernetes.io/name: jellyops
 spec:
-  # CrunchyMonkies Jellyfin 12.3 server (upstream 12.3 + the fork's EncodingHelper patch the
-  # distributed-transcoding plugin needs). The tag drives ABI gating (v12.3-jc-0.2.4 -> 12.3);
+  # CrunchyMonkies Jellyfin 12.x server (fork with the EncodingHelper patch the
+  # distributed-transcoding plugin needs; currently published at v12.3-jc-0.2.4 — bump
+  # to v12.4-jc-* once the 12.4 fork image publishes, or use stock jellyfin/jellyfin:12.4
+  # when not running jellycode). The tag drives ABI gating (v12.3-jc-0.2.4 -> 12.3);
   # the digest pins the exact build. The image is headless (--nowebclient), so spec.web
   # below supplies the matching web client.
   image: ghcr.io/crunchymonkies/jellyfin:v12.3-jc-0.2.4@sha256:7987029edd1f264cf86b16148a004fe07d038ba92e9459c2685bf3f61c3d08c0
