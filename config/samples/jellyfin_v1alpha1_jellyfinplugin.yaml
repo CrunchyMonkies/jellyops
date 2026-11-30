@@ -9,17 +9,15 @@ spec:
   jellyfinRef:
     name: home-media
   pluginImage:
-    # Plugin-only image-volume payload (meta.json + DLLs at root). Pin by digest;
-    # docker/build-push.sh in the jellycode repo prints the @sha256 value.
-    # NOTE: these plugin/worker pins (and meta.version below) predate the Jellyfin 12.3
-    # stack; they get bumped once the 12.3 plugin releases are published.
-    reference: harbor.bne1.ouchi.com.au/applications/jellyfin-distributed-plugin@sha256:08e00cfab506602110d3d74f99085c4b782f116545b5aae335106f9ae4ef7df5
+    # Plugin-only image-volume payload (meta.json + DLLs at root), pinned by digest
+    # from CrunchyMonkies/jellyops-plugin-jellycode v0.4.3.
+    reference: ghcr.io/crunchymonkies/jellyops-plugin-jellycode/plugin:v0.4.3@sha256:3d7f199d1279f7e8af4d1ac540957cdaa8b35db948b02ebdd90c206551987915
     pullPolicy: IfNotPresent
   meta:
     guid: b9f8c1a2-3d4e-4f5a-9b6c-7d8e9f0a1b2c
     name: "Distributed Transcoding"
-    version: "0.4.1.0"
-    targetAbi: "12.0.0.0"
+    version: "0.4.3.0"
+    targetAbi: "12.3.0.0"
   injection: imageVolumeCopy # staged into a writable /config/plugins dir; see §6.2
   services:
     - name: jellycode-grpc
@@ -28,10 +26,17 @@ spec:
         - name: grpc
           port: 9090
           targetPort: 9090
+    - name: jellycode-worker-metrics
+      selector: workload:worker # points at the worker Deployment pods
+      ports:
+        - name: metrics
+          port: 9091
+          targetPort: 9091
   workloads:
     - name: worker
       image:
-        reference: harbor.bne1.ouchi.com.au/applications/jellyfin-distributed-worker@sha256:63376c1501af55b5e0704063334f1e1ae8b16e0788392cd524d7efd7f7d9c686
+        # cpu-v0.4.3 worker variant (intel-v0.4.3 and nvidia-v0.4.3 variants are also published).
+        reference: ghcr.io/crunchymonkies/jellyops-plugin-jellycode/worker:cpu-v0.4.3@sha256:804b76a88c78fcb944931ae2578447d6d1cc63336a2296689f07bda2b9d5ef8e
       replicas: 3
       # Bound the worker (DT_MAX_CONCURRENT concurrent transcodes). Add GPU resources
       # (e.g. gpu.intel.com/xe or nvidia.com/gpu) under limits for HW transcode.
@@ -44,14 +49,18 @@ spec:
           memory: 1Gi
       env:
         # The worker image entrypoint is driven by DT_* (DT_WORKER_ID defaults to the pod hostname).
+        # DT_FFMPEG is set by each worker image variant to its jellyfin-ffmpeg8 binary.
         - name: DT_SERVER
           value: "http://jellycode-grpc.media.svc:9090"
-        - name: DT_FFMPEG
-          value: "/usr/bin/ffmpeg"
         - name: DT_MAX_CONCURRENT
           value: "2"
         - name: DT_SCRATCH
           value: "/tmp/worker"
+        - name: DT_METRICS_PORT
+          value: "9091"
+      ports:
+        - name: metrics
+          containerPort: 9091
       # The operator auto-mounts the bound instance's media (from spec.storage.media)
       # into this workload, read-only, at the same paths — so only scratch is declared.
       # Instance media must be RWX/NFS (or ROX) to be multi-attachable to worker pods.

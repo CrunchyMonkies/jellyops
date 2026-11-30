@@ -58,7 +58,7 @@ can ship its setup logic in its image and the CR only supplies env/secrets).
 ## Getting started
 
 ### Prerequisites
-- Go 1.24+
+- Go 1.26+
 - Docker 17.03+, kubectl 1.11+
 - A Kubernetes 1.33+ cluster with image-volume support (for the plugin-mount path)
 
